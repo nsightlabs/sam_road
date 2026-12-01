@@ -12,6 +12,7 @@ from model import SAMRoad
 import wandb
 
 import lightning.pytorch as pl
+from lightning.pytorch.utilities import rank_zero_only
 from lightning.pytorch.callbacks import ModelCheckpoint
 from pytorch_lightning.loggers import WandbLogger
 from lightning.pytorch.callbacks import LearningRateMonitor, TQDMProgressBar
@@ -48,14 +49,20 @@ if __name__ == "__main__":
 
     
     # start a new wandb run to track this script
-    wandb.init(
-        # set the wandb project where this run will be logged
-        project="sam_road",
-        # track hyperparameters and run metadata
-        config=config,
-        # disable wandb if debugging
-        mode='disabled' if dev_run else None
-    )
+    # wandb.init(
+    #     # set the wandb project where this run will be logged
+    #     project="sam_road",
+    #     # track hyperparameters and run metadata
+    #     config=config,
+    #     # disable wandb if debugging
+    #     mode='disabled' if dev_run else None
+    # )
+    if rank_zero_only.rank == 0:
+        wandb.init(
+            project="sam_road",
+            config=config,
+            mode="disabled" if dev_run else None,
+        )
 
 
     # Good when model architecture/input shape are fixed.
