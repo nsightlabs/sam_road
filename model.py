@@ -298,6 +298,8 @@ class SAMRoad(pl.LightningModule):
         #### TOPONet
         self.bilinear_sampler = BilinearSampler(config)
         self.topo_net = TopoNet(config, encoder_output_dim)
+        for p in self.topo_net.parameters():
+            p.requires_grad = False
 
 
         #### LORA
