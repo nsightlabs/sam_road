@@ -547,7 +547,8 @@ class SAMRoad(pl.LightningModule):
         # topo_loss = torch.nansum(torch.nansum(topo_loss) / topo_loss_mask.sum())
         topo_loss = topo_loss.sum() / topo_loss_mask.sum()
 
-        loss = mask_loss + topo_loss
+        # loss = mask_loss + topo_loss
+        loss = mask_loss
         self.log('train_mask_loss', mask_loss, on_step=True, on_epoch=False, prog_bar=True, sync_dist=True)
         self.log('train_topo_loss', topo_loss, on_step=True, on_epoch=False, prog_bar=True, sync_dist=True)
         self.log('train_loss', loss, on_step=True, on_epoch=False, prog_bar=True, sync_dist=True)
