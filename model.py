@@ -548,9 +548,9 @@ class SAMRoad(pl.LightningModule):
         topo_loss = topo_loss.sum() / topo_loss_mask.sum()
 
         loss = mask_loss + topo_loss
-        self.log('train_mask_loss', mask_loss, on_step=True, on_epoch=False, prog_bar=True)
-        self.log('train_topo_loss', topo_loss, on_step=True, on_epoch=False, prog_bar=True)
-        self.log('train_loss', loss, on_step=True, on_epoch=False, prog_bar=True)
+        self.log('train_mask_loss', mask_loss, on_step=True, on_epoch=False, prog_bar=True, sync_dist=True)
+        self.log('train_topo_loss', topo_loss, on_step=True, on_epoch=False, prog_bar=True, sync_dist=True)
+        self.log('train_loss', loss, on_step=True, on_epoch=False, prog_bar=True, sync_dist=True)
         return loss
 
 
@@ -574,9 +574,9 @@ class SAMRoad(pl.LightningModule):
         topo_loss *= topo_loss_mask.unsqueeze(-1)
         topo_loss = topo_loss.sum() / topo_loss_mask.sum()
         loss = mask_loss + topo_loss
-        self.log('val_mask_loss', mask_loss, on_step=False, on_epoch=True, prog_bar=True)
-        self.log('val_topo_loss', topo_loss, on_step=False, on_epoch=True, prog_bar=True)
-        self.log('val_loss', loss, on_step=False, on_epoch=True, prog_bar=True)
+        self.log('val_mask_loss', mask_loss, on_step=False, on_epoch=True, prog_bar=True, sync_dist=True)
+        self.log('val_topo_loss', topo_loss, on_step=False, on_epoch=True, prog_bar=True, sync_dist=True)
+        self.log('val_loss', loss, on_step=False, on_epoch=True, prog_bar=True, sync_dist=True)
 
         # Log images
         if batch_idx == 0:
@@ -608,17 +608,17 @@ class SAMRoad(pl.LightningModule):
         # keypoint_iou = self.keypoint_iou.compute()
         # road_iou = self.road_iou.compute()
         for t, (_, m) in zip(self.iou_thresholds, self.road_ious.items()):
-            self.log(f"road_iou@{t:.2f}", m.compute())
+            self.log(f"road_iou@{t:.2f}", m.compute(), sync_dist=True)
             m.reset()
             
         for t, (_, m) in zip(self.iou_thresholds, self.keypoint_ious.items()):
-            self.log(f"keypoint_iou@{t:.2f}", m.compute())
+            self.log(f"keypoint_iou@{t:.2f}", m.compute(), sync_dist=True)
             m.reset()
             
         # topo_f1 = self.topo_f1.compute()
-        # self.log("keypoint_iou", keypoint_iou)
-        # self.log("road_iou", road_iou)
-        # self.log("topo_f1", topo_f1)
+        # self.log("keypoint_iou", keypoint_iou, sync_dist=True)
+        # self.log("road_iou", road_iou, sync_dist=True)
+        # self.log("topo_f1", topo_f1, sync_dist=True)
         # self.keypoint_iou.reset()
         # self.road_iou.reset()
         # self.topo_f1.reset()
