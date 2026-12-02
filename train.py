@@ -59,7 +59,7 @@ if __name__ == "__main__":
     # )
     if rank_zero_only.rank == 0:
         wandb.init(
-            project="sam_road",
+            project=os.environ.get("WANDB_PROJECT", "sam_road"),
             config=config,
             mode="disabled" if dev_run else None,
         )
