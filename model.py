@@ -354,10 +354,20 @@ class SAMRoad(pl.LightningModule):
         self.topo_criterion = torch.nn.BCEWithLogitsLoss(reduction='none')
 
         #### Metrics
-        self.keypoint_iou = BinaryJaccardIndex(threshold=0.5)
-        self.road_iou = BinaryJaccardIndex(threshold=0.5)
+        # self.keypoint_iou = BinaryJaccardIndex(threshold=0.5)
+        # self.road_iou = BinaryJaccardIndex(threshold=0.5)
+        import numpy as np
+        self.iou_thresholds = np.arange(0.05, 0.5, 0.05).tolist()
+        self.road_ious = nn.ModuleDict({
+            f"t{int(t * 100):02d}": BinaryJaccardIndex(threshold=t) for t in self.iou_thresholds
+        })
+        self.keypoint_ious = nn.ModuleDict({
+            f"t{int(t * 100):02d}": BinaryJaccardIndex(threshold=t) for t in self.iou_thresholds
+        })
         self.topo_f1 = F1Score(task='binary', threshold=0.5, ignore_index=-1)
-        # testing only, not used in training
+        
+        
+        # testing only, not used in training       
         self.keypoint_pr_curve = BinaryPrecisionRecallCurve(ignore_index=-1)
         self.road_pr_curve = BinaryPrecisionRecallCurve(ignore_index=-1)
         self.topo_pr_curve = BinaryPrecisionRecallCurve(ignore_index=-1)
@@ -557,11 +567,7 @@ class SAMRoad(pl.LightningModule):
 
         mask_loss = self.mask_criterion(mask_logits, gt_masks)
 
-        topo_gt, topo_loss_mask = batch['connected'].to(torch.int32), valid.to(torch.float32)
-        
-        # added section for new metrics
-        self.keypoint_pr_curve.update(mask_scores[..., 0], keypoint_mask.to(torch.int32))
-        self.road_pr_curve.update(mask_scores[..., 1], road_mask.to(torch.int32))        
+        topo_gt, topo_loss_mask = batch['connected'].to(torch.int32), valid.to(torch.float32)   
         
         # [B, N_samples, N_pairs, 1]
         topo_loss = self.topo_criterion(topo_logits, topo_gt.unsqueeze(-1).to(torch.float32))
@@ -585,8 +591,13 @@ class SAMRoad(pl.LightningModule):
             data = [[wandb.Image(x.cpu().numpy()) for x in row] for row in list(zip(viz_rgb, viz_gt_keypoint, viz_gt_road, viz_pred_keypoint, viz_pred_road))]
             self.logger.log_table(key='viz_table', columns=columns, data=data)
 
-        self.keypoint_iou.update(mask_scores[..., 0], keypoint_mask)
-        self.road_iou.update(mask_scores[..., 1], road_mask)
+        # self.keypoint_iou.update(mask_scores[..., 0], keypoint_mask)
+        # self.road_iou.update(mask_scores[..., 1], road_mask)
+        for m in self.road_ious.values():
+            m.update(mask_scores[..., 1], road_mask)
+            
+        for m in self.keypoint_ious.values():
+            m.update(mask_scores[..., 0], keypoint_mask)
         
         valid = valid.to(torch.int32)
         topo_gt = (1 - valid) * -1 + valid * topo_gt
@@ -594,42 +605,23 @@ class SAMRoad(pl.LightningModule):
         
 
     def on_validation_epoch_end(self):        
-        keypoint_iou = self.keypoint_iou.compute()
-        road_iou = self.road_iou.compute()
-        topo_f1 = self.topo_f1.compute()
-        self.log("keypoint_iou", keypoint_iou)
-        self.log("road_iou", road_iou)
-        self.log("topo_f1", topo_f1)
-        self.keypoint_iou.reset()
-        self.road_iou.reset()
-        self.topo_f1.reset()
-        def find_best_threshold(pr_curve_metric, category):
-            precision, recall, thresholds = pr_curve_metric.compute()
-            f1_scores = 2 * (precision * recall) / (precision + recall)
-            best_threshold_index = torch.argmax(f1_scores)
-            best_threshold = thresholds[best_threshold_index]
-            best_precision = precision[best_threshold_index]
-            best_recall = recall[best_threshold_index]
-            best_f1 = f1_scores[best_threshold_index]
+        # keypoint_iou = self.keypoint_iou.compute()
+        # road_iou = self.road_iou.compute()
+        for t, (_, m) in zip(self.iou_thresholds, self.road_ious.items()):
+            self.log(f"road_iou@{t}", m.compute())
+            m.reset()
             
-            self.log(f"{category}_best_threshold", best_threshold)
-            self.log(f"{category}_best_precision", best_precision)
-            self.log(f"{category}_best_recall", best_recall)
-            self.log(f"{category}_best_f1", best_f1)
+        for t, (_, m) in zip(self.iou_thresholds, self.keypoint_ious.items()):
+            self.log(f"keypoint_iou@{t}", m.compute())
+            m.reset()
             
-            # fixed threshold of 0.5
-            idx = torch.searchsorted(thresholds, thresholds.new_tensor(0.5))   # first threshold >= 0.5
-            if idx < len(thresholds):
-                p, r, f = precision[idx], recall[idx], f1_scores[idx]
-            else:                                                              # no pixel scored >= 0.5
-                p = r = f = thresholds.new_zeros(())
-            self.log(f"{category}_precision@0.5", p)
-            self.log(f"{category}_recall@0.5", r)
-            self.log(f"{category}_f1@0.5", f)
-            
-            pr_curve_metric.reset()
-        
-        find_best_threshold(self.road_pr_curve, 'road')
+        # topo_f1 = self.topo_f1.compute()
+        # self.log("keypoint_iou", keypoint_iou)
+        # self.log("road_iou", road_iou)
+        # self.log("topo_f1", topo_f1)
+        # self.keypoint_iou.reset()
+        # self.road_iou.reset()
+        # self.topo_f1.reset()
 
     def test_step(self, batch, batch_idx):
         # masks: [B, H, W]
