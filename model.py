@@ -597,14 +597,13 @@ class SAMRoad(pl.LightningModule):
         keypoint_iou = self.keypoint_iou.compute()
         road_iou = self.road_iou.compute()
         topo_f1 = self.topo_f1.compute()
-        self.log("keypoint_iou", keypoint_iou, on_step=False, on_epoch=True, prog_bar=True)
-        self.log("road_iou", road_iou, on_step=False, on_epoch=True, prog_bar=True)
-        self.log("topo_f1", topo_f1, on_step=False, on_epoch=True, prog_bar=True)
+        self.log("keypoint_iou", keypoint_iou)
+        self.log("road_iou", road_iou)
+        self.log("topo_f1", topo_f1)
         self.keypoint_iou.reset()
         self.road_iou.reset()
         self.topo_f1.reset()
         def find_best_threshold(pr_curve_metric, category):
-            print(f'======= {category} ======')   
             precision, recall, thresholds = pr_curve_metric.compute()
             f1_scores = 2 * (precision * recall) / (precision + recall)
             best_threshold_index = torch.argmax(f1_scores)
@@ -612,10 +611,12 @@ class SAMRoad(pl.LightningModule):
             best_precision = precision[best_threshold_index]
             best_recall = recall[best_threshold_index]
             best_f1 = f1_scores[best_threshold_index]
-            print(f'Best threshold {best_threshold}, P={best_precision} R={best_recall} F1={best_f1}')
             pr_curve_metric.reset()
+            self.log(f"{category}_best_threshold", best_threshold, on_step=False, on_epoch=True, prog_bar=True)
+            self.log(f"{category}_best_precision", best_precision, on_step=False, on_epoch=True, prog_bar=True)
+            self.log(f"{category}_best_recall", best_recall, on_step=False, on_epoch=True, prog_bar=True)
+            self.log(f"{category}_best_f1", best_f1, on_step=False, on_epoch=True, prog_bar=True)
         
-        find_best_threshold(self.keypoint_pr_curve, 'keypoint')
         find_best_threshold(self.road_pr_curve, 'road')
 
     def test_step(self, batch, batch_idx):
