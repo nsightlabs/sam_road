@@ -611,11 +611,23 @@ class SAMRoad(pl.LightningModule):
             best_precision = precision[best_threshold_index]
             best_recall = recall[best_threshold_index]
             best_f1 = f1_scores[best_threshold_index]
-            pr_curve_metric.reset()
+            
             self.log(f"{category}_best_threshold", best_threshold)
             self.log(f"{category}_best_precision", best_precision)
             self.log(f"{category}_best_recall", best_recall)
             self.log(f"{category}_best_f1", best_f1)
+            
+            # fixed threshold of 0.5
+            idx = torch.searchsorted(thresholds, thresholds.new_tensor(0.5))   # first threshold >= 0.5
+            if idx < len(thresholds):
+                p, r, f = precision[idx], recall[idx], f1_scores[idx]
+            else:                                                              # no pixel scored >= 0.5
+                p = r = f = thresholds.new_zeros(())
+            self.log(f"{category}_precision@0.5", p)
+            self.log(f"{category}_recall@0.5", r)
+            self.log(f"{category}_f1@0.5", f)
+            
+            pr_curve_metric.reset()
         
         find_best_threshold(self.road_pr_curve, 'road')
 
