@@ -360,7 +360,7 @@ class SatMapDataset(Dataset):
             gt_graph_pattern = './hotosm/RGB_1.0_meter/{}__gt_graph.p'
             
             train, val, test, evaluate = hotosm_data_partition()
-            coord_transform = lambda v : np.stack([v[:, 1], 400 - v[:, 0]], axis=1)
+            coord_transform = lambda v : np.stack([v[:, 1], 256 - v[:, 0]], axis=1)
 
         train_split = train + val
         val_split = test
@@ -432,7 +432,10 @@ class SatMapDataset(Dataset):
     def __getitem__(self, idx):
         # Sample a patch.
         if self.is_train:
-            img_idx = np.random.randint(low=0, high=len(self.rgbs))
+            if self.config.DATASET == 'hotosm':
+                img_idx = idx
+            else:
+                img_idx = np.random.randint(low=0, high=len(self.rgbs))
             begin_x = np.random.randint(low=self.sample_min, high=self.sample_max+1)
             begin_y = np.random.randint(low=self.sample_min, high=self.sample_max+1)
             end_x, end_y = begin_x + self.config.PATCH_SIZE, begin_y + self.config.PATCH_SIZE
