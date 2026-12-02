@@ -608,11 +608,11 @@ class SAMRoad(pl.LightningModule):
         # keypoint_iou = self.keypoint_iou.compute()
         # road_iou = self.road_iou.compute()
         for t, (_, m) in zip(self.iou_thresholds, self.road_ious.items()):
-            self.log(f"road_iou@{t}", m.compute())
+            self.log(f"road_iou@{t:.2f}", m.compute())
             m.reset()
             
         for t, (_, m) in zip(self.iou_thresholds, self.keypoint_ious.items()):
-            self.log(f"keypoint_iou@{t}", m.compute())
+            self.log(f"keypoint_iou@{t:.2f}", m.compute())
             m.reset()
             
         # topo_f1 = self.topo_f1.compute()
