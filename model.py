@@ -612,10 +612,10 @@ class SAMRoad(pl.LightningModule):
             best_recall = recall[best_threshold_index]
             best_f1 = f1_scores[best_threshold_index]
             pr_curve_metric.reset()
-            self.log(f"{category}_best_threshold", best_threshold, on_step=False, on_epoch=True, prog_bar=True)
-            self.log(f"{category}_best_precision", best_precision, on_step=False, on_epoch=True, prog_bar=True)
-            self.log(f"{category}_best_recall", best_recall, on_step=False, on_epoch=True, prog_bar=True)
-            self.log(f"{category}_best_f1", best_f1, on_step=False, on_epoch=True, prog_bar=True)
+            self.log(f"{category}_best_threshold", best_threshold)
+            self.log(f"{category}_best_precision", best_precision)
+            self.log(f"{category}_best_recall", best_recall)
+            self.log(f"{category}_best_f1", best_f1)
         
         find_best_threshold(self.road_pr_curve, 'road')
 
