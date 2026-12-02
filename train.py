@@ -116,7 +116,7 @@ if __name__ == "__main__":
 
     # best by metric
     best_checkpoint_callback = ModelCheckpoint(
-        monitor="val_loss",
+        monitor="val_mask_loss",
         mode="min",
         save_top_k=1,
         dirpath=ckpt_dir,
