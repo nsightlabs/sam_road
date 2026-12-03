@@ -266,7 +266,6 @@ if __name__ == "__main__":
     
     total_inference_seconds = 0.0
 
-    if args.submit: tmp = []
     for img_id in tqdm(predict_img_indices, total=len(predict_img_indices), desc="Inference"):
         # print(f'Processing {img_id}')
         # [H, W, C] RGB
